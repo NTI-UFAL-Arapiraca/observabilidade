@@ -21,6 +21,13 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus-targets/institutional:/etc/prometheus/targets:ro
 
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.30.0
+    command: ["--config.file=/etc/blackbox_exporter/blackbox.yml"]
+    volumes:
+      - ./blackbox.yml:/etc/blackbox_exporter/blackbox.yml:ro
+    restart: unless-stopped
+
   metricbeat:
     image: docker.elastic.co/beats/metricbeat:9.5.6
     container_name: metricbeat

@@ -1,0 +1,25 @@
+modules:
+  dspace_ui:
+    prober: http
+    timeout: 8s
+    http:
+      valid_status_codes: [200]
+      fail_if_not_ssl: true
+      fail_if_body_not_matches_regexp:
+        - '<ds-app[[:space:]>]'
+  dspace_api:
+    prober: http
+    timeout: 8s
+    http:
+      valid_status_codes: [200]
+      fail_if_not_ssl: true
+      headers:
+        Accept: application/json
+      fail_if_body_json_not_matches_cel: 'has(body.dspaceVersion)'
+  dspace_health:
+    prober: http
+    timeout: 8s
+    http:
+      valid_status_codes: [200]
+      fail_if_not_ssl: true
+      fail_if_body_json_not_matches_cel: 'body.status == "UP"'

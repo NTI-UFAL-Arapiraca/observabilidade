@@ -53,3 +53,5 @@ docker compose run --rm kibana-import
 Para atualizar os objetos já importados com a versão do Git, use `docker compose run --rm kibana-import --overwrite`. Os objetos ficam no espaço padrão do Kibana. [Detalhes da importação](docs/SERVICOS.md#dashboards-do-kibana)
 
 [Documentação dos serviços e operação](docs/SERVICOS.md)
+
+[Ativar as sondas do DSpace BCA](docs/SERVICOS.md#sondas-do-dspace-bca)

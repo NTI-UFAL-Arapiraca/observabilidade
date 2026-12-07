@@ -1,0 +1,12 @@
+- targets: ['https://repo.example.org/repositorio/']
+  labels:
+    check: ui
+    probe_module: dspace_ui
+- targets: ['https://repo.example.org/repositorio-server/api']
+  labels:
+    check: api
+    probe_module: dspace_api
+- targets: ['https://repo.example.org/repositorio-server/actuator/health']
+  labels:
+    check: backend_health
+    probe_module: dspace_health

@@ -16,6 +16,29 @@ Recebe o tráfego HTTP na porta `80` (`NGINX_HTTP_PORT`) e encaminha cada rota a
 
 Coleta e armazena séries temporais de métricas. A configuração atual busca `/metrics` no alvo público `sistemas.arap:3333` a cada 15 segundos. Grafana usa Prometheus como fonte de dados. Interface: `/prometheus/` no nginx.
 
+### Sondas do DSpace BCA
+
+O Blackbox Exporter roda na rede privada da stack e verifica a UI, a API REST
+e o Actuator do DSpace pelo HTTPS institucional. As três sondas exigem HTTP
+200 após eventuais redirecionamentos e TLS válido. A UI verifica o elemento
+`ds-app`, a API verifica o campo `dspaceVersion` e a sonda do Actuator só
+aceita `status: UP`. Assim, um Actuator com HTTP 200 e `status: DOWN` falha.
+
+1. Copie `prometheus-targets/institutional/dspace-bca.yml.example` para
+   `prometheus-targets/institutional/dspace-bca.yml`.
+2. Troque as URLs de exemplo pelas URLs públicas do DSpace. O coletor
+   precisa conseguir resolver o DNS e validar o certificado apresentado.
+3. Aplique com `docker compose up -d blackbox-exporter prometheus` e
+   `docker compose restart prometheus` para ler o novo job.
+
+Na página **Targets** do Prometheus, confira os três alvos do job
+`dspace_bca_probe`. Consulte `probe_success{job="dspace_bca_probe"}` para
+avaliar o resultado da sonda e `probe_duration_seconds` para a latência.
+`up` indica apenas que o Prometheus recebeu a resposta do exporter.
+Sem o arquivo `dspace-bca.yml`, o job fica sem alvos. No modo local, use
+o mesmo nome de arquivo no diretório `PROMETHEUS_LOCAL_TARGETS_DIR` se
+quiser sondar um DSpace HTTPS alcançável a partir da stack local.
+
 ### Grafana
 
 Cria painéis e gráficos consultando o Prometheus. A configuração provisionada fica em `grafana-provisioning/` e os dashboards versionados ficam em `grafana-dashboards/`. O estado local do Grafana fica no volume `grafana-data`. A interface fica em `/grafana/` no nginx e a senha administrativa vem de `GF_SECURITY_ADMIN_PASSWORD` no `.env`. Veja o [fluxo de edição e publicação de dashboards](#dashboards-do-grafana).

@@ -8,6 +8,20 @@ scrape_configs:
       - files: ['/etc/prometheus/targets/ud-nest.yml']
     metrics_path: /metrics
 
+  - job_name: 'dspace_bca_probe'
+    metrics_path: /probe
+    file_sd_configs:
+      - files: ['/etc/prometheus/targets/dspace-bca*.yml']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [probe_module]
+        target_label: __param_module
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
   # Exemplo para outro projeto UFAL na rede gti:
   # - job_name: 'nome_do_projeto_api'
   #   static_configs:
