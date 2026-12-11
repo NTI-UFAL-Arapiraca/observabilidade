@@ -39,6 +39,38 @@ Sem o arquivo `dspace-bca.yml`, o job fica sem alvos. No modo local, use
 o mesmo nome de arquivo no diretório `PROMETHEUS_LOCAL_TARGETS_DIR` se
 quiser sondar um DSpace HTTPS alcançável a partir da stack local.
 
+### Métricas internas do DSpace BCA
+
+O overlay `compose.dspace-bca.yaml` faz o Prometheus buscar métricas de
+PostgreSQL, Solr, host e contêineres em quatro rotas HTTPS no prefixo
+`/repositorio-metrics/`. O DSpace fornece os exporters e autentica a conta
+`prometheus`. O proxy institucional deve encaminhar esse prefixo ao DSpace
+somente a partir do endereço de saída da VM de monitoramento.
+
+1. Copie [o modelo de alvos](../prometheus-scrape/dspace-bca-targets.yml.example)
+   para um arquivo fora do Git. Substitua o endereço de exemplo pelo mesmo
+   `hostname:porta` institucional em cada alvo e aponte
+   `DSPACE_BCA_METRICS_TARGETS_FILE` para esse arquivo no `.env`.
+2. Defina `DSPACE_BCA_METRICS_PASSWORD_FILE` com o caminho de um arquivo local
+   que contenha apenas a senha da conta `prometheus` usada no DSpace.
+   Restrinja a leitura ao usuário do Prometheus e aos operadores responsáveis.
+3. Na VM de monitoramento, valide e aplique o overlay.
+
+```bash
+docker compose -f compose.yaml -f compose.dspace-bca.yaml config --quiet
+docker compose -f compose.yaml -f compose.dspace-bca.yaml run --rm --no-deps \
+  --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+docker compose -f compose.yaml -f compose.dspace-bca.yaml up -d prometheus
+```
+
+Na página **Targets**, confira os quatro alvos de `dspace_bca_metrics`. A
+consulta `up{job="dspace_bca_metrics"}` mostra o resultado da coleta por
+`component`. Um `401` indica que a autenticação falhou e um `403` pode
+indicar bloqueio da VM no proxy institucional. Um erro de certificado exige
+verificar o hostname e a cadeia de confiança na VM e no contêiner. Inclua
+o overlay nos comandos seguintes para manter essas montagens. As sondas do
+job `dspace_bca_probe` continuam com a configuração descrita acima.
+
 ### Grafana
 
 Cria painéis e gráficos consultando o Prometheus. A configuração provisionada fica em `grafana-provisioning/` e os dashboards versionados ficam em `grafana-dashboards/`. O estado local do Grafana fica no volume `grafana-data`. A interface fica em `/grafana/` no nginx e a senha administrativa vem de `GF_SECURITY_ADMIN_PASSWORD` no `.env`. Veja o [fluxo de edição e publicação de dashboards](#dashboards-do-grafana).
@@ -85,6 +117,13 @@ Os dashboards da UD Nest usam o job `ud_nest_api`:
 
 O dashboard HTTP depende do histograma `http_request_duration_seconds` da versão atual da UD Nest. Os painéis usam `_count` para volume e proporção de erros e `_bucket` para latência. Gere requisições à API e aguarde o Prometheus coletar amostras suficientes para calcular as taxas. Para investigar dependências como PostgreSQL, GLPI e S3, use os traces no Kibana quando o Elastic APM estiver ativo na aplicação.
 
+O painel [DSpace BCA - Saúde e infraestrutura](../grafana-dashboards/DSpace%20BCA/saude-infraestrutura.json)
+apresenta disponibilidade e latência das sondas HTTPS e métricas de coleta,
+PostgreSQL, Solr, host e contêineres. Ele aparece na pasta **DSpace BCA** do
+Grafana. O filtro **Projeto Compose dos contêineres** afeta os painéis de
+CPU e memória por serviço. Métricas de sondas e infraestrutura dependem dos
+jobs `dspace_bca_probe` e `dspace_bca_metrics`.
+
 1. Crie e teste os painéis no Grafana. Para alterar um dashboard provisionado, use uma cópia de trabalho na interface ou edite o JSON no repositório.
 2. Na interface, use **Export → Export as code**, escolha **Classic** e baixe o JSON. Se houver a opção de compartilhar com outra instância, deixe-a desativada para evitar referências que exigem importação manual.
 3. Salve o arquivo na pasta do projeto em `grafana-dashboards/`. Remova o campo `id` se estiver presente e preserve o `uid` do arquivo original nas atualizações, inclusive quando o JSON vier de uma cópia de trabalho. Para novos dashboards, use um `uid` único. Para painéis e consultas que usam o Prometheus padrão, você pode omitir o campo `datasource`, como no dashboard da UD Nest, para evitar depender do UID gerado em uma instalação.
@@ -100,6 +139,19 @@ O painel **UD Nest - Logs da API** usa `logs-ud-api` e `@timestamp`. O arquivo d
 No deploy, execute `docker compose run --rm kibana-import` para importar no espaço padrão. O serviço aguarda o Kibana e retorna erro se a API rejeitar algum objeto. Para aplicar uma atualização versionada, acrescente `--overwrite`. Essa opção substitui os objetos com os mesmos IDs, inclusive suas edições na interface.
 
 Use `KIBANA_IMPORT_USERNAME` e `KIBANA_IMPORT_PASSWORD` no ambiente de implantação para uma conta autorizada a importar os objetos. A configuração local pode usar `elastic` com `ELASTIC_PASSWORD`. Para publicar uma edição, exporte o dashboard em **Stack Management → Saved Objects** com os objetos relacionados e atualize o NDJSON no Git.
+
+O painel **DSpace BCA - Acessos e erros** usa o índice de acesso do Nginx
+`logs-dspace-bca-access-*` e a hora da requisição em `@timestamp`. Ele
+mostra requisições, respostas 5xx, latência p95 por rota e uma tabela dos
+erros. O filtro inicial `route: ("ui" or "api")` limita o painel ao tráfego
+da interface e da API.
+
+```bash
+docker compose run --rm kibana-import --dspace-bca --overwrite
+```
+
+Se a implantação usar overlays de Compose, mantenha os mesmos arquivos
+`-f` no comando de importação. Abra o painel em **Dashboards** no Kibana.
 
 ## Versões e migração
 

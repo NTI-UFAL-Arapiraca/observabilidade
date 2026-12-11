@@ -55,3 +55,5 @@ Para atualizar os objetos já importados com a versão do Git, use `docker compo
 [Documentação dos serviços e operação](docs/SERVICOS.md)
 
 [Ativar as sondas do DSpace BCA](docs/SERVICOS.md#sondas-do-dspace-bca)
+
+[Coletar métricas internas do DSpace BCA](docs/SERVICOS.md#métricas-internas-do-dspace-bca)

@@ -1,0 +1,21 @@
+services:
+  prometheus:
+    volumes:
+      - type: bind
+        source: ./prometheus-scrape/dspace-bca.yml
+        target: /etc/prometheus/scrape.d/dspace-bca.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DSPACE_BCA_METRICS_TARGETS_FILE:?Defina DSPACE_BCA_METRICS_TARGETS_FILE}
+        target: /etc/prometheus/dspace-bca/targets.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DSPACE_BCA_METRICS_PASSWORD_FILE:?Defina DSPACE_BCA_METRICS_PASSWORD_FILE}
+        target: /run/secrets/dspace_bca_metrics_password
+        read_only: true
+        bind:
+          create_host_path: false

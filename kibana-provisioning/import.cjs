@@ -6,7 +6,6 @@ const { setTimeout: delay } = require('node:timers/promises');
 const path = require('node:path');
 
 const { KIBANA_URL, KIBANA_IMPORT_USERNAME, KIBANA_IMPORT_PASSWORD } = process.env;
-const filename = 'ud-nest-logs.ndjson';
 
 function request(endpoint, method = 'GET', headers = {}, body) {
     // Preserva o basePath do Kibana (ex.: http://kibanaud:5601/kibana).
@@ -51,13 +50,15 @@ async function waitForKibana() {
 
 async function main() {
     const args = process.argv.slice(2);
-    if (args.length > 1 || (args.length === 1 && args[0] !== '--overwrite')) {
-        throw new Error('O único argumento aceito é --overwrite');
+    const allowedArgs = new Set(['--dspace-bca', '--overwrite']);
+    if (args.some((arg) => !allowedArgs.has(arg)) || new Set(args).size !== args.length) {
+        throw new Error('Argumentos aceitos: --dspace-bca e --overwrite');
     }
     if (!KIBANA_URL || !KIBANA_IMPORT_USERNAME || !KIBANA_IMPORT_PASSWORD) {
         throw new Error('Configure a URL e as credenciais de importação do Kibana');
     }
 
+    const filename = args.includes('--dspace-bca') ? 'dspace-bca-access.ndjson' : 'ud-nest-logs.ndjson';
     const file = await readFile(path.join(__dirname, filename));
     const boundary = randomBytes(16).toString('hex');
     const body = Buffer.concat([
@@ -69,7 +70,7 @@ async function main() {
     console.log('Aguardando o Kibana.');
     await waitForKibana();
 
-    const endpoint = `/api/saved_objects/_import${args.length ? '?overwrite=true' : ''}`;
+    const endpoint = `/api/saved_objects/_import${args.includes('--overwrite') ? '?overwrite=true' : ''}`;
     const response = await request(endpoint, 'POST', {
         'kbn-xsrf': 'true',
         'content-type': `multipart/form-data; boundary=${boundary}`,

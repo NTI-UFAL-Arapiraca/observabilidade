@@ -1,0 +1,17 @@
+scrape_configs:
+  - job_name: dspace_bca_metrics
+    scheme: https
+    scrape_interval: 30s
+    follow_redirects: false
+    basic_auth:
+      username: prometheus
+      password_file: /run/secrets/dspace_bca_metrics_password
+    file_sd_configs:
+      - files: ['/etc/prometheus/dspace-bca/targets.yml']
+    relabel_configs:
+      - source_labels: [component]
+        regex: postgresql|solr|host|containers
+        action: keep
+      - source_labels: [component]
+        target_label: __metrics_path__
+        replacement: /repositorio-metrics/${1}
